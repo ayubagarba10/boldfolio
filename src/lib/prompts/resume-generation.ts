@@ -15,10 +15,11 @@ interface ResumeGenerationInput {
   jobDescriptionText: string
   gapAnalysis: Record<string, unknown>
   clarifyingAnswers: { key: string; question: string; answer: string }[]
+  pageLengthMode: 'ONE_PAGE' | 'TWO_PAGE' | 'AUTO'
 }
 
 export function buildResumeGenerationPrompt(input: ResumeGenerationInput): string {
-  const { profile, cv, kbItems, jobTitle, companyName, jobRequirements, jobDescriptionText, gapAnalysis, clarifyingAnswers } = input
+  const { profile, cv, kbItems, jobTitle, companyName, jobRequirements, jobDescriptionText, gapAnalysis, clarifyingAnswers, pageLengthMode } = input
   const parsedCv = cv?.parsed_content as Record<string, unknown> | null
 
   return `You are an expert resume writer and career coach. Your job is to write the BEST possible honest resume for this candidate for this specific role.
@@ -27,8 +28,25 @@ export function buildResumeGenerationPrompt(input: ResumeGenerationInput): strin
 1. Every claim in the resume MUST be anchored to a specific project, achievement, or experience from the candidate's knowledge base or CV. No generic unsubstantiated statements.
 2. Distinguish REFRAMING (presenting a real thing positively) from FABRICATION (inventing something that doesn't exist). Only do the former.
 3. ATS-optimize: Use exact keywords from the job description naturally throughout.
-4. Every bullet point should ideally follow: Action verb + what you did + measurable result/impact
+4. Every bullet point should follow: Action verb + what you did + measurable result/impact. If a bullet is inferred or not directly evidenced in the CV or KB items provided, append [STRETCH] at the very end of that bullet text so the candidate can review it.
 5. Be honest about gaps while maximizing what exists. Never inflate titles, dates, or credentials.
+
+## PAGE LENGTH MODE: ${pageLengthMode}
+${pageLengthMode === 'ONE_PAGE'
+  ? `ONE_PAGE RULES (strict):
+- Target 550–650 words total across the entire resume
+- Keep only the 2–3 most relevant bullet points per role
+- Summary: 2 sentences maximum
+- Skills: one compact line with only skills directly matching the job description
+- Drop roles older than 8 years unless uniquely relevant to this specific role`
+  : pageLengthMode === 'TWO_PAGE'
+  ? `TWO_PAGE RULES:
+- Target 900–1100 words total
+- 3–5 bullet points per role
+- Full summary paragraph (3–4 sentences)
+- Structured skills section with categories`
+  : `AUTO RULES: Assess the total years of experience visible in the CV. If fewer than 5 years of professional experience, apply ONE_PAGE rules (target 550–650 words). If 5 or more years, apply TWO_PAGE rules (target 900–1100 words).`
+}
 
 ## CANDIDATE PROFILE
 Name: ${profile.name}

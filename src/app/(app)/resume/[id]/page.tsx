@@ -70,6 +70,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
   const [overallScore, setOverallScore] = useState<number | null>(null)
   const [cvId, setCvId] = useState<string | null>(null)
   const [llmPreference] = useState<string>('claude')
+  const [pageLengthMode, setPageLengthMode] = useState<'ONE_PAGE' | 'TWO_PAGE' | 'AUTO'>('AUTO')
   const [errorMessage, setErrorMessage] = useState<string>('')
 
   useEffect(() => {
@@ -137,6 +138,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
               }))
             : undefined,
           llm_preference: llmPreference,
+          page_length_mode: pageLengthMode,
         }),
       })
 
@@ -236,6 +238,33 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
             ))}
           </div>
         )}
+
+        {/* Page length mode selector */}
+        <div className="border rounded-xl p-4 mb-4 bg-muted/20">
+          <p className="font-medium text-sm mb-1">Resume length</p>
+          <p className="text-xs text-muted-foreground mb-3">
+            Auto is recommended — the AI picks 1 page for early-career, 2 pages for more experience.
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            {([
+              { value: 'AUTO', label: 'Auto (recommended)' },
+              { value: 'ONE_PAGE', label: '1 Page' },
+              { value: 'TWO_PAGE', label: '2 Pages' },
+            ] as const).map(({ value, label }) => (
+              <button
+                key={value}
+                onClick={() => setPageLengthMode(value)}
+                className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
+                  pageLengthMode === value
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:bg-muted'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <Button
           size="lg"

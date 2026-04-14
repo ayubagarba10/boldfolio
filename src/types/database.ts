@@ -96,6 +96,7 @@ export interface Database {
           generation_status: GenerationStatus
           failure_reason: string | null
           retry_count: number
+          page_length_mode: string
         }
         Insert: Omit<Database['public']['Tables']['generated_resumes']['Row'], 'id' | 'generated_at'>
         Update: Partial<Database['public']['Tables']['generated_resumes']['Row']>

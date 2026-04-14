@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await request.json()
-  const { cv_id, job_target_id, clarifying_answers, llm_preference } = body
+  const { cv_id, job_target_id, clarifying_answers, llm_preference, page_length_mode = 'AUTO' } = body
 
   if (!job_target_id) {
     return NextResponse.json({ error: 'job_target_id is required' }, { status: 400 })
@@ -128,6 +128,7 @@ export async function POST(request: Request) {
       jobDescriptionText: jobTarget.job_description_text,
       gapAnalysis,
       clarifyingAnswers: clarifying_answers ?? [],
+      pageLengthMode: page_length_mode,
     })
     const resumeResult = await llm.complete({
       messages: [
@@ -145,6 +146,47 @@ export async function POST(request: Request) {
       ? 'The AI returned an unexpected format. Please try again.'
       : `Resume generation failed: ${(e as Error).message ?? 'Unknown error. Please try again.'}`
     return NextResponse.json({ error: message }, { status: 500 })
+  }
+
+  // Step 3b: Parse [STRETCH] tags from generated resume bullets and strip them from final content
+  const stretchFlags: { claim: string; section: string; flag: string; note: string }[] = []
+  const resumeContent = resumeData.resume_content as Record<string, unknown> | null
+  if (resumeContent) {
+    const experience = resumeContent.experience as { title?: string; company?: string; bullets?: string[] }[] | undefined
+    if (Array.isArray(experience)) {
+      experience.forEach(exp => {
+        if (Array.isArray(exp.bullets)) {
+          exp.bullets = exp.bullets.map((bullet: string) => {
+            if (typeof bullet === 'string' && bullet.includes('[STRETCH]')) {
+              const clean = bullet.replace(/\[STRETCH\]/g, '').trim()
+              stretchFlags.push({
+                claim: clean,
+                section: 'experience',
+                flag: 'stretch',
+                note: 'Inferred from CV — verify you can speak to this in an interview',
+              })
+              return clean
+            }
+            return bullet
+          })
+        }
+      })
+    }
+    const projects = resumeContent.projects as { name?: string; description?: string }[] | undefined
+    if (Array.isArray(projects)) {
+      projects.forEach(proj => {
+        if (typeof proj.description === 'string' && proj.description.includes('[STRETCH]')) {
+          const clean = proj.description.replace(/\[STRETCH\]/g, '').trim()
+          stretchFlags.push({
+            claim: clean,
+            section: 'projects',
+            flag: 'stretch',
+            note: 'Inferred from CV — verify you can speak to this in an interview',
+          })
+          proj.description = clean
+        }
+      })
+    }
   }
 
   // Step 4: Honesty check
@@ -170,6 +212,11 @@ export async function POST(request: Request) {
     console.error('Honesty check error:', e)
   }
 
+  // Merge [STRETCH] flags parsed from resume content into honesty flags
+  if (stretchFlags.length > 0) {
+    honestyFlags = [...honestyFlags, ...stretchFlags]
+  }
+
   // Step 5: Calculate overall confidence score
   const sectionScores = resumeData.section_confidence_scores as Record<string, number> ?? {}
   const scoreValues = Object.values(sectionScores).filter(v => typeof v === 'number')
@@ -191,6 +238,7 @@ export async function POST(request: Request) {
       honesty_check_flags: honestyFlags,
       overall_confidence_score: overallScore,
       kb_items_used: resumeData.kb_items_used ?? [],
+      page_length_mode,
     })
     .select()
     .single()
