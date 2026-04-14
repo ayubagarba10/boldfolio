@@ -82,6 +82,16 @@ The decision to build in public from the start was deliberate. If BoldFolio is a
 
 CV upload and parsing. Knowledge base for projects and achievements. Job target intake. The three-step resume generation pipeline. Streaming mentor conversations. Resume export as a Word document. The product vision became functional.
 
+**Part 4 — "Debugging a login that failed for three reasons I couldn't see"**
+
+> "The URL looked right. The server was running. The code hadn't changed. It still wouldn't log in."
+
+Two invisible problems stacked on top of each other. A trailing space after an environment variable — not a typo, not a logic error, just an invisible character — was making every request fail before it left the browser. After fixing that and restoring the Supabase project, the error changed: the domain now resolved from a server but not from the browser. Chrome had cached the failure from when the server was offline, and flushing the OS-level DNS wasn't enough. The fix was a browser-internal cache clear that most developers have never needed.
+
+Both problems produced the same generic error. `Failed to fetch` is the error for a hundred different things. Finding the actual cause required checking the server independently, reading the exact error code in the network tab, and knowing the difference between what the OS caches and what the browser caches. This is debugging at its most frustrating and most instructive.
+
+The session ended with the first successful login, a GitHub repo live at `https://github.com/ayubagarba10/boldfolio`, and BoldFolio deployed on Vercel for the first time. The build-in-public series now has a publicly accessible deployment.
+
 **Part 3 — "I built an AI resume builder. Then I tried to use it — and it broke."**
 
 > "I spent weeks building BoldFolio, my AI-powered resume coach. I hit 'Generate Resume' and got: 'Something went wrong.'"

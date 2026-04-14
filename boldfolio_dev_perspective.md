@@ -133,6 +133,28 @@ shadcn is not a component library you install as a dependency. Each component li
 
 **Key architectural decision:** Prompt-driven logic. Business rules (gap analysis methodology, honesty check categories, coaching tone) live in system prompts under `src/lib/prompts/`, not in conditional application code. Adding a new coaching style means editing a string map, not a function.
 
+### Phase 4 — Infrastructure, Deployment & Login Debugging (Session 4, 2026-04-13)
+
+**Scope:** Fix persistent login failure, initialize git, push to GitHub, deploy to Vercel.
+
+**What was diagnosed and fixed:**
+
+| Issue | Root cause | Fix |
+|---|---|---|
+| `Failed to fetch` on login | Trailing space after `NEXT_PUBLIC_SUPABASE_URL` in `.env.local` made the URL invalid | Trimmed trailing spaces from all env var values |
+| `ERR_NAME_NOT_RESOLVED` in Chrome | Supabase project was paused; Chrome cached the DNS failure independently of the OS DNS cache | Restored Supabase project; cleared Chrome DNS cache via `chrome://net-internals/#dns` |
+
+**What was set up:**
+- Git initialized, initial commit of 103 files (`master` branch)
+- Private GitHub repo created: `https://github.com/ayubagarba10/boldfolio`
+- Vercel project created, linked to GitHub repo, all 9 env vars added via API
+- First deployment: READY at `https://boldfolio-hdbdfwl43-ayubagarbausa-gmailcoms-projects.vercel.app`
+- Every future `git push origin master` triggers automatic Vercel redeploy
+
+**Key lesson:** `ipconfig /flushdns` clears the Windows DNS cache. Chrome maintains its own DNS cache independently — `chrome://net-internals/#dns` is the correct fix for `ERR_NAME_NOT_RESOLVED` after a service recovers. Also: trailing whitespace in `.env` files is invisible and produces misleading errors downstream.
+
+---
+
 ### Phase 3 — Bug Fixes and Robustness (Session 3, 2026-03-23)
 
 **What was broken, why, and what fixed it:**
@@ -273,7 +295,9 @@ Before building any UI element, check if a shadcn primitive already exists. `Mar
 - No retry logic for failed LLM calls
 - `max_tokens` limits (5000 for resume generation, 3000 for gap analysis) can be exceeded on long job descriptions
 - Migration `012_add_status_fields.sql` must be manually applied in Supabase if not already done
-- No deployment configuration documented
+- `NEXT_PUBLIC_APP_URL` on Vercel still set to `http://localhost:3000` — needs updating to production URL
+- Supabase Auth redirect URLs not yet updated for production domain (email confirmation may fail in production)
+- Custom domain not yet configured on Vercel
 
 ---
 
