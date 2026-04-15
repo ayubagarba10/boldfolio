@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
-import { Link2, FileText, Loader2, Plus, Trash2, FileEdit, MessageSquare, Briefcase } from 'lucide-react'
+import { Link2, FileText, Loader2, Plus, Trash2, FileEdit, MessageSquare, Briefcase, ChevronDown, ChevronUp } from 'lucide-react'
 import type { JobTarget } from '@/types/database'
 
 export default function JobTargetPage() {
@@ -18,6 +18,7 @@ export default function JobTargetPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   // Form state
   const [jobTitle, setJobTitle] = useState('')
@@ -256,68 +257,145 @@ export default function JobTargetPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {targets.map(target => (
-            <Card key={target.id} className="group">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold truncate">
-                      {target.job_title || 'Untitled Role'}
-                    </p>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {target.company_name || 'Unknown Company'} · Added {formatDate(target.created_at)}
-                    </p>
-                    {target.parsed_requirements && (() => {
-                      const reqs = target.parsed_requirements as Record<string, string[]>
-                      const skills = reqs.required_skills?.slice(0, 4) ?? []
-                      return skills.length > 0 ? (
+          {targets.map(target => {
+            const reqs = target.parsed_requirements as Record<string, string[]> | null
+            const isExpanded = expandedId === target.id
+            return (
+              <Card key={target.id}>
+                <CardContent className="p-4">
+                  {/* Row header */}
+                  <div className="flex items-start justify-between gap-4">
+                    <button
+                      className="min-w-0 flex-1 text-left"
+                      onClick={() => setExpandedId(isExpanded ? null : target.id)}
+                    >
+                      <p className="font-semibold truncate">
+                        {target.job_title || 'Untitled Role'}
+                      </p>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {target.company_name || 'Unknown Company'} · Added {formatDate(target.created_at)}
+                      </p>
+                      {reqs && (reqs.required_skills?.length ?? 0) > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
-                          {skills.map((s, i) => (
+                          {reqs.required_skills.slice(0, 4).map((s, i) => (
                             <Badge key={i} variant="secondary" className="text-xs">{s}</Badge>
                           ))}
-                          {(reqs.required_skills?.length ?? 0) > 4 && (
-                            <Badge variant="outline" className="text-xs">+{(reqs.required_skills?.length ?? 0) - 4} more</Badge>
+                          {(reqs.required_skills.length ?? 0) > 4 && (
+                            <Badge variant="outline" className="text-xs">+{reqs.required_skills.length - 4} more</Badge>
                           )}
                         </div>
-                      ) : null
-                    })()}
+                      )}
+                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5"
+                        onClick={() => router.push(`/mentor`)}
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        Coaching
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => router.push(`/resume/new?job=${target.id}`)}
+                      >
+                        <FileEdit className="w-3.5 h-3.5" />
+                        Generate Resume
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10 px-2"
+                        onClick={() => handleDelete(target.id)}
+                        disabled={deletingId === target.id}
+                      >
+                        {deletingId === target.id
+                          ? <Loader2 className="w-4 h-4 animate-spin" />
+                          : <Trash2 className="w-4 h-4" />
+                        }
+                      </Button>
+                      <button
+                        onClick={() => setExpandedId(isExpanded ? null : target.id)}
+                        className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground"
+                        title={isExpanded ? 'Collapse' : 'View details'}
+                      >
+                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5"
-                      onClick={() => router.push(`/mentor`)}
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      Coaching
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="gap-1.5"
-                      onClick={() => router.push(`/resume/new?job=${target.id}`)}
-                    >
-                      <FileEdit className="w-3.5 h-3.5" />
-                      Generate Resume
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10 px-2"
-                      onClick={() => handleDelete(target.id)}
-                      disabled={deletingId === target.id}
-                    >
-                      {deletingId === target.id
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : <Trash2 className="w-4 h-4" />
-                      }
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  {/* Expanded detail panel */}
+                  {isExpanded && (
+                    <div className="mt-4 pt-4 border-t space-y-4">
+                      {/* Parsed requirements */}
+                      {reqs && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {(reqs.required_skills?.length ?? 0) > 0 && (
+                            <div>
+                              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Required Skills</p>
+                              <div className="flex flex-wrap gap-1">
+                                {reqs.required_skills.map((s, i) => (
+                                  <Badge key={i} variant="default" className="text-xs">{s}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {(reqs.nice_to_have?.length ?? 0) > 0 && (
+                            <div>
+                              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Nice to Have</p>
+                              <div className="flex flex-wrap gap-1">
+                                {reqs.nice_to_have.map((s, i) => (
+                                  <Badge key={i} variant="secondary" className="text-xs">{s}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {(reqs.keywords?.length ?? 0) > 0 && (
+                            <div className="sm:col-span-2">
+                              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Keywords</p>
+                              <div className="flex flex-wrap gap-1">
+                                {reqs.keywords.map((k, i) => (
+                                  <Badge key={i} variant="outline" className="text-xs">{k}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {reqs.experience_level && (
+                            <div>
+                              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Experience Level</p>
+                              <p className="text-sm">{reqs.experience_level as string}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Full job description */}
+                      {target.job_description_text && (
+                        <div>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Full Job Description</p>
+                          <div className="border rounded-lg p-3 bg-muted/20 max-h-64 overflow-y-auto">
+                            <p className="text-sm whitespace-pre-wrap leading-relaxed">{target.job_description_text}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {target.job_url && (
+                        <div>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Source URL</p>
+                          <a href={target.job_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline break-all">
+                            {target.job_url}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
       )}
     </div>

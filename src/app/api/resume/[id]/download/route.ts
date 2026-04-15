@@ -29,6 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const experience = content.experience as Record<string, unknown>[] | null
     const skills = content.skills as Record<string, string[]> | null
     const projects = content.projects as Record<string, unknown>[] | null
+    const education = content.education as { degree?: string; institution?: string; graduation_date?: string }[] | null
 
     const doc = new Document({
       sections: [{
@@ -62,6 +63,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             new Paragraph({ text: 'SKILLS', heading: HeadingLevel.HEADING_1 }),
             ...(skills.technical?.length ? [new Paragraph({ text: `Technical: ${skills.technical.join(', ')}` })] : []),
             ...(skills.tools?.length ? [new Paragraph({ text: `Tools: ${skills.tools.join(', ')}` })] : []),
+            new Paragraph({ text: '' }),
+          ] : []),
+          ...(education && education.length > 0 ? [
+            new Paragraph({ text: 'EDUCATION', heading: HeadingLevel.HEADING_1 }),
+            ...education.flatMap(edu => [
+              new Paragraph({ children: [new TextRun({ text: edu.degree ?? '', bold: true })] }),
+              new Paragraph({ children: [new TextRun({ text: `${edu.institution ?? ''}${edu.graduation_date ? ` · ${edu.graduation_date}` : ''}`, italics: true, size: 20 })] }),
+              new Paragraph({ text: '' }),
+            ])
           ] : []),
         ],
       }],
