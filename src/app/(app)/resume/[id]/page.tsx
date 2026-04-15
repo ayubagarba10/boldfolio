@@ -69,6 +69,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
   const [resumeContent, setResumeContent] = useState<ResumeContent | null>(null)
   const [overallScore, setOverallScore] = useState<number | null>(null)
   const [cvId, setCvId] = useState<string | null>(null)
+  const [jobTargetId, setJobTargetId] = useState<string | null>(null)
   const [llmPreference] = useState<string>('claude')
   const [pageLengthMode, setPageLengthMode] = useState<'ONE_PAGE' | 'TWO_PAGE' | 'AUTO'>('AUTO')
   const [errorMessage, setErrorMessage] = useState<string>('')
@@ -117,11 +118,14 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
     setExplanations((r.explanation_of_choices as Record<string, string>) ?? {})
     setOverallScore(r.overall_confidence_score as number ?? null)
     if (r.page_length_mode) setPageLengthMode(r.page_length_mode as 'ONE_PAGE' | 'TWO_PAGE' | 'AUTO')
+    if (r.job_target_id) setJobTargetId(r.job_target_id as string)
+    if (r.cv_id) setCvId(r.cv_id as string)
     if (data.gap_analysis) setGapAnalysis(data.gap_analysis as Record<string, unknown>)
   }
 
   async function startGeneration(answers?: Record<string, string>) {
-    if (!jobId) return
+    const effectiveJobId = jobId ?? jobTargetId
+    if (!effectiveJobId) return
     setState('generating')
 
     try {
@@ -130,7 +134,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           cv_id: cvId,
-          job_target_id: jobId,
+          job_target_id: effectiveJobId,
           clarifying_answers: answers
             ? Object.entries(answers).map(([key, answer]) => ({
                 key,
