@@ -366,7 +366,7 @@ export default function JobTargetPage() {
                           {reqs.experience_level && (
                             <div>
                               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Experience Level</p>
-                              <p className="text-sm">{reqs.experience_level as string}</p>
+                              <p className="text-sm">{String(reqs.experience_level)}</p>
                             </div>
                           )}
                         </div>
