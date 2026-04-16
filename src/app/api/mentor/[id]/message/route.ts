@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getLLMProvider } from '@/lib/llm'
-import { buildMentorSystemPrompt } from '@/lib/prompts/mentor'
+import { buildMentorSystemPrompt, buildMentorTopicPrompt } from '@/lib/prompts/mentor'
+import { buildJobContextString } from '@/app/api/mentor/route'
 import type { MentorTopic } from '@/types/database'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,13 +21,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!conversation || !profile) return new Response('Not found', { status: 404 })
 
   const existingMessages = (conversation.messages as { role: string; content: string }[]) ?? []
-  const systemPrompt = buildMentorSystemPrompt(profile)
+
+  // Re-inject the stored job context snapshot on every message so the AI
+  // stays anchored to the specific role throughout the entire conversation.
+  // job_context_snapshot may be null if the column migration hasn't run yet — handled gracefully.
+  const jobContextSnapshot = (conversation.job_context_snapshot ?? null) as Record<string, unknown> | null
+  const jobContextString = jobContextSnapshot ? buildJobContextString(jobContextSnapshot) : ''
+
+  const systemPrompt = buildMentorSystemPrompt(profile, undefined, jobContextString)
+  const topicContext = buildMentorTopicPrompt(conversation.topic as MentorTopic, jobContextSnapshot)
 
   const llm = getLLMProvider(profile.preferred_llm, profile.user_api_keys as Record<string, string> ?? {})
 
   // Build conversation history for LLM
   const llmMessages = [
-    { role: 'system' as const, content: systemPrompt },
+    { role: 'system' as const, content: `${systemPrompt}\n\n${topicContext}` },
     ...existingMessages.map(m => ({
       role: m.role as 'user' | 'assistant',
       content: m.content,

@@ -122,6 +122,8 @@ export interface Database {
           title: string | null
           messages: Json
           related_resume_id: string | null
+          job_target_id: string | null
+          job_context_snapshot: Json | null
           created_at: string
           updated_at: string
         }

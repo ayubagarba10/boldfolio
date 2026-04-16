@@ -1,23 +1,74 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Plus, ChevronRight } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog'
+import { toast } from 'sonner'
+import { Plus, ChevronRight, Trash2, Loader2, Scroll } from 'lucide-react'
 
-export default async function ResumeHistoryPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+interface ResumeRow {
+  id: string
+  llm_used: string
+  overall_confidence_score: number | null
+  generated_at: string
+  job_targets: { job_title?: string; company_name?: string } | null
+}
 
-  const { data: resumes } = await supabase
-    .from('generated_resumes')
-    .select('id, llm_used, overall_confidence_score, generated_at, job_targets(job_title, company_name)')
-    .eq('user_id', user.id)
-    .order('generated_at', { ascending: false })
+export default function ResumeHistoryPage() {
+  const router = useRouter()
+  const [resumes, setResumes] = useState<ResumeRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [deleteTarget, setDeleteTarget] = useState<ResumeRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    loadResumes()
+  }, [])
+
+  async function loadResumes() {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/resume')
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setResumes(data.resumes ?? [])
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/resume/${deleteTarget.id}`, { method: 'DELETE' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setResumes(prev => prev.filter(r => r.id !== deleteTarget.id))
+      toast.success('Resume deleted')
+      setDeleteTarget(null)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 md:p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold">Resume History</h1>
@@ -28,8 +79,14 @@ export default async function ResumeHistoryPage() {
         </Link>
       </div>
 
-      {!resumes || resumes.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center py-20 text-muted-foreground">
+          <Loader2 className="w-5 h-5 animate-spin mr-2" />
+          Loading resumes…
+        </div>
+      ) : resumes.length === 0 ? (
         <div className="text-center py-16 border rounded-xl">
+          <Scroll className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
           <p className="font-medium mb-2">No resumes yet</p>
           <p className="text-muted-foreground text-sm mb-6">
             Add a job you want to apply for, then generate your first tailored resume.
@@ -41,21 +98,26 @@ export default async function ResumeHistoryPage() {
       ) : (
         <div className="space-y-3">
           {resumes.map((r) => {
-            const job = r.job_targets as { job_title?: string; company_name?: string } | null
+            const job = r.job_targets
             return (
-              <Link
+              <div
                 key={r.id}
-                href={`/resume/${r.id}`}
-                className="flex items-center justify-between p-4 border rounded-xl hover:border-primary/30 hover:bg-muted/20 transition-all"
+                className="flex items-center gap-3 p-4 border rounded-xl hover:border-primary/30 hover:bg-muted/20 transition-all"
               >
-                <div>
-                  <div className="font-medium">{job?.job_title ?? 'Untitled Role'}</div>
-                  <div className="text-sm text-muted-foreground">
+                {/* Clickable resume info */}
+                <button
+                  className="flex-1 min-w-0 text-left"
+                  onClick={() => router.push(`/resume/${r.id}`)}
+                >
+                  <div className="font-medium truncate">{job?.job_title ?? 'Untitled Role'}</div>
+                  <div className="text-sm text-muted-foreground truncate">
                     {job?.company_name} · {new Date(r.generated_at).toLocaleDateString()} · {r.llm_used}
                   </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  {r.overall_confidence_score && (
+                </button>
+
+                {/* Right side: badge + actions */}
+                <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                  {r.overall_confidence_score != null && (
                     <Badge
                       variant={r.overall_confidence_score >= 70 ? 'default' : 'secondary'}
                       className="text-sm"
@@ -63,13 +125,52 @@ export default async function ResumeHistoryPage() {
                       {Math.round(r.overall_confidence_score)}% match
                     </Badge>
                   )}
-                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                  <button
+                    onClick={() => setDeleteTarget(r)}
+                    className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                    title="Delete resume"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => router.push(`/resume/${r.id}`)}
+                    className="p-1.5 rounded text-muted-foreground"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-              </Link>
+              </div>
             )
           })}
         </div>
       )}
+
+      {/* Delete confirmation dialog */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Delete this resume?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete the resume for{' '}
+              <strong>{deleteTarget?.job_targets?.job_title ?? 'this role'}</strong>
+              {deleteTarget?.job_targets?.company_name ? ` at ${deleteTarget.job_targets.company_name}` : ''}.
+              The gap analysis will also be deleted. Any linked coaching sessions will keep their history.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />} disabled={deleting}>
+              Cancel
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Deleting…</> : 'Delete resume'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

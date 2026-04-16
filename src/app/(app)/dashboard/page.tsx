@@ -48,7 +48,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="p-4 md:p-6 max-w-5xl mx-auto">
       <div className="mb-8">
         <h1 className="text-2xl font-bold">Good to see you{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''}.</h1>
         <p className="text-muted-foreground mt-1">Here&apos;s where things stand.</p>

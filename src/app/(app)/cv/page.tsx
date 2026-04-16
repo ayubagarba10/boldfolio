@@ -49,7 +49,7 @@ export default function CVPage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-4 md:p-6 max-w-3xl mx-auto">
       <h1 className="text-2xl font-bold mb-1">Upload Your CV</h1>
       <p className="text-muted-foreground mb-8">Upload a PDF or Word document. The AI will parse and structure it for resume generation.</p>
 

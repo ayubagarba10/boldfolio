@@ -128,7 +128,7 @@ export default function JobTargetPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 md:p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Job Targets</h1>
@@ -151,7 +151,7 @@ export default function JobTargetPage() {
             <CardTitle className="text-base">New Job Target</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium mb-1.5 block">Job Title</label>
                 <Input placeholder="e.g. Frontend Engineer" value={jobTitle} onChange={e => setJobTitle(e.target.value)} />
@@ -287,12 +287,12 @@ export default function JobTargetPage() {
                       )}
                     </button>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                       <Button
                         size="sm"
                         variant="outline"
                         className="gap-1.5"
-                        onClick={() => router.push(`/mentor`)}
+                        onClick={() => router.push(`/mentor?job=${target.id}`)}
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         Coaching

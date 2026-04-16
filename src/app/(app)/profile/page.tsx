@@ -50,12 +50,12 @@ export default function ProfilePage() {
   if (!profile) return <div className="p-6 text-muted-foreground">Profile not found</div>
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-4 md:p-6 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-1">Your Profile</h1>
       <p className="text-muted-foreground mb-8">This is what the AI mentor and resume builder knows about you.</p>
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-sm font-medium mb-1.5 block">Full Name</label>
             <Input value={profile.name as string ?? ''} onChange={e => update('name', e.target.value)} />
@@ -76,7 +76,7 @@ export default function ProfilePage() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-sm font-medium mb-1.5 block">Personality Type</label>
             <Select value={profile.personality_type as string ?? ''} onValueChange={v => update('personality_type', v)}>

@@ -64,7 +64,7 @@ export default function SettingsPage() {
   if (loading) return <div className="p-6 text-muted-foreground">Loading...</div>
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-4 md:p-6 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-1">LLM Settings</h1>
       <p className="text-muted-foreground mb-8">
         Choose your preferred AI model. The app uses the system API keys by default — add your own to use your quota.
