@@ -8,7 +8,8 @@ import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { toast } from 'sonner'
-import { Download, Info, AlertTriangle, CheckCircle2, MessageSquare, Loader2, RefreshCw, XCircle, AlertCircle, Sparkles } from 'lucide-react'
+import { Download, Info, AlertTriangle, CheckCircle2, MessageSquare, Loader2, RefreshCw, XCircle, AlertCircle, Sparkles, Pencil, Check } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 import Link from 'next/link'
 
 type GenerationState = 'loading_prereqs' | 'checklist' | 'generating' | 'needs_clarification' | 'complete' | 'error'
@@ -72,6 +73,9 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
   const [jobTargetId, setJobTargetId] = useState<string | null>(null)
   const [llmPreference] = useState<string>('claude')
   const [pageLengthMode, setPageLengthMode] = useState<'ONE_PAGE' | 'TWO_PAGE' | 'AUTO'>('AUTO')
+  const [documentType, setDocumentType] = useState<'resume' | 'cover_letter' | 'personal_statement'>('resume')
+  const [documentTitle, setDocumentTitle] = useState<string>('')
+  const [editingTitle, setEditingTitle] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>('')
 
   useEffect(() => {
@@ -118,6 +122,8 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
     setExplanations((r.explanation_of_choices as Record<string, string>) ?? {})
     setOverallScore(r.overall_confidence_score as number ?? null)
     if (r.page_length_mode) setPageLengthMode(r.page_length_mode as 'ONE_PAGE' | 'TWO_PAGE' | 'AUTO')
+    if (r.document_type) setDocumentType(r.document_type as 'resume' | 'cover_letter' | 'personal_statement')
+    if (r.document_title) setDocumentTitle(r.document_title as string)
     if (r.job_target_id) setJobTargetId(r.job_target_id as string)
     if (r.cv_id) setCvId(r.cv_id as string)
     if (data.gap_analysis) setGapAnalysis(data.gap_analysis as Record<string, unknown>)
@@ -144,6 +150,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
             : undefined,
           llm_preference: llmPreference,
           page_length_mode: pageLengthMode,
+          document_type: documentType,
         }),
       })
 
@@ -177,6 +184,16 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
     const allAnswered = clarifyingQuestions.every(q => clarifyingAnswers[q.key]?.trim())
     if (!allAnswered) { toast.error('Please answer all questions'); return }
     startGeneration(clarifyingAnswers)
+  }
+
+  async function saveTitle() {
+    if (!resume?.id) return
+    setEditingTitle(false)
+    await fetch(`/api/resume/${resume.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document_title: documentTitle }),
+    })
   }
 
   async function handleDownloadWord() {
@@ -244,8 +261,32 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
           </div>
         )}
 
-        {/* Page length mode selector */}
+        {/* Document type selector */}
         <div className="border rounded-xl p-4 mb-4 bg-muted/20">
+          <p className="font-medium text-sm mb-3">What would you like to generate?</p>
+          <div className="flex gap-2 flex-wrap">
+            {([
+              { value: 'resume', label: 'Resume' },
+              { value: 'cover_letter', label: 'Cover Letter' },
+              { value: 'personal_statement', label: 'Personal Statement' },
+            ] as const).map(({ value, label }) => (
+              <button
+                key={value}
+                onClick={() => setDocumentType(value)}
+                className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
+                  documentType === value
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:bg-muted'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Page length mode selector (resume only) */}
+        {documentType === 'resume' && <div className="border rounded-xl p-4 mb-4 bg-muted/20">
           <p className="font-medium text-sm mb-1">Resume length</p>
           <p className="text-xs text-muted-foreground mb-3">
             Auto is recommended — the AI picks 1 page for early-career, 2 pages for more experience.
@@ -269,7 +310,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         <Button
           size="lg"
@@ -390,8 +431,31 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
     <div className="p-4 md:p-6 max-w-5xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-bold">Your Tailored Resume</h1>
+        <div className="flex-1 min-w-0 mr-4">
+          {editingTitle ? (
+            <div className="flex items-center gap-2">
+              <Input
+                value={documentTitle}
+                onChange={e => setDocumentTitle(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && saveTitle()}
+                className="text-base font-bold h-8 max-w-sm"
+                autoFocus
+              />
+              <button onClick={saveTitle} className="text-primary hover:text-primary/80">
+                <Check className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              className="flex items-center gap-2 group text-left"
+              onClick={() => setEditingTitle(true)}
+            >
+              <h1 className="text-xl font-bold truncate">
+                {documentTitle || 'Your Tailored Document'}
+              </h1>
+              <Pencil className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+            </button>
+          )}
           {overallScore !== null && (
             <div className="flex items-center gap-2 mt-1">
               <span className="text-sm text-muted-foreground">Overall match:</span>
@@ -520,6 +584,39 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
             </div>
           )}
         </div>
+
+        {/* Cover letter renderer */}
+        {documentType === 'cover_letter' && (
+          <div className="lg:col-span-2 border rounded-xl p-6 space-y-4 bg-background">
+            <h3 className="font-bold text-sm uppercase tracking-wide text-muted-foreground">Cover Letter</h3>
+            {(resumeContent as unknown as { opening?: string; body_paragraphs?: string[]; closing?: string })?.opening && (
+              <p className="text-sm leading-relaxed">{(resumeContent as unknown as { opening: string }).opening}</p>
+            )}
+            {(resumeContent as unknown as { body_paragraphs?: string[] })?.body_paragraphs?.map((para, i) => (
+              <p key={i} className="text-sm leading-relaxed">{para}</p>
+            ))}
+            {(resumeContent as unknown as { closing?: string })?.closing && (
+              <p className="text-sm leading-relaxed">{(resumeContent as unknown as { closing: string }).closing}</p>
+            )}
+          </div>
+        )}
+
+        {/* Personal statement renderer */}
+        {documentType === 'personal_statement' && (
+          <div className="lg:col-span-2 border rounded-xl p-6 space-y-4 bg-background">
+            {(['hook', 'narrative', 'fit', 'closing'] as const).map(section => {
+              const text = (resumeContent as unknown as Record<string, string>)?.[section]
+              if (!text) return null
+              const labels: Record<string, string> = { hook: 'Opening', narrative: 'My Story', fit: 'Why This Role', closing: 'Closing' }
+              return (
+                <div key={section}>
+                  <h3 className="font-bold text-sm uppercase tracking-wide text-muted-foreground mb-2">{labels[section]}</h3>
+                  <p className="text-sm leading-relaxed">{text}</p>
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         {/* Sidebar: honesty checks + scores */}
         <div className="space-y-4">

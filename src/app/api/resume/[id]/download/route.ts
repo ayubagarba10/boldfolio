@@ -21,6 +21,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const content = resume.resume_content as Record<string, unknown>
   const jobTarget = resume.job_targets as { job_title: string; company_name: string } | null
+  const documentType = (resume as Record<string, unknown>).document_type as string ?? 'resume'
+  const documentTitle = (resume as Record<string, unknown>).document_title as string | null
 
   if (format === 'word') {
     // Generate Word document
@@ -77,14 +79,36 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       }],
     })
 
+    // Cover letter / personal statement: wrap content in prose paragraphs
+    const isCoverLetter = documentType === 'cover_letter'
+    const isPersonalStatement = documentType === 'personal_statement'
+    let proseChildren: InstanceType<typeof Paragraph>[] = []
+    if (isCoverLetter) {
+      const cl = content as { opening?: string; body_paragraphs?: string[]; closing?: string }
+      proseChildren = [
+        new Paragraph({ text: 'COVER LETTER', heading: HeadingLevel.HEADING_1 }),
+        new Paragraph({ text: cl.opening ?? '' }),
+        new Paragraph({ text: '' }),
+        ...(cl.body_paragraphs ?? []).flatMap(p => [new Paragraph({ text: p }), new Paragraph({ text: '' })]),
+        new Paragraph({ text: cl.closing ?? '' }),
+      ]
+    } else if (isPersonalStatement) {
+      const ps = content as { hook?: string; narrative?: string; fit?: string; closing?: string }
+      proseChildren = [
+        new Paragraph({ text: 'PERSONAL STATEMENT', heading: HeadingLevel.HEADING_1 }),
+        ...[ps.hook, ps.narrative, ps.fit, ps.closing].filter(Boolean).flatMap(p => [new Paragraph({ text: p ?? '' }), new Paragraph({ text: '' })]),
+      ]
+    }
+
     const buffer = await Packer.toBuffer(doc)
-    const name = contact?.name?.replace(/\s+/g, '_') ?? 'resume'
-    const company = jobTarget?.company_name?.replace(/\s+/g, '_') ?? 'company'
+    const fileSlug = documentTitle
+      ? documentTitle.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '_').slice(0, 60)
+      : `${(content.contact as Record<string,string>)?.name?.replace(/\s+/g, '_') ?? 'document'}_${jobTarget?.company_name?.replace(/\s+/g, '_') ?? 'company'}_${documentType}`
 
     return new Response(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'Content-Disposition': `attachment; filename="${name}_${company}_resume.docx"`,
+        'Content-Disposition': `attachment; filename="${fileSlug}.docx"`,
       },
     })
   }

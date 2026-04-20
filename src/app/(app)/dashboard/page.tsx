@@ -25,7 +25,7 @@ export default async function DashboardPage() {
     supabase.from('cvs').select('id').eq('user_id', user.id).eq('is_active', true),
     supabase.from('knowledge_base_items').select('id', { count: 'exact' }).eq('user_id', user.id),
     supabase.from('generated_resumes')
-      .select('id, job_target_id, llm_used, overall_confidence_score, generated_at, job_targets(job_title, company_name)')
+      .select('id, job_target_id, llm_used, overall_confidence_score, generated_at, document_type, document_title, job_targets(job_title, company_name)')
       .eq('user_id', user.id)
       .order('generated_at', { ascending: false })
       .limit(3),
@@ -125,7 +125,9 @@ export default async function DashboardPage() {
                       className="flex items-center justify-between py-2 border-b last:border-0 hover:text-primary transition-colors"
                     >
                       <div>
-                        <div className="font-medium text-sm">{job?.job_title ?? 'Untitled'}</div>
+                        <div className="font-medium text-sm">
+                          {(r.document_title as string | null) ?? job?.job_title ?? 'Untitled'}
+                        </div>
                         <div className="text-xs text-muted-foreground">{job?.company_name}</div>
                       </div>
                       <div className="flex items-center gap-2">

@@ -1,7 +1,11 @@
+'use client'
+
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { CheckCircle, Zap, Shield, TrendingUp, MessageSquare, FileText } from 'lucide-react'
+import { CheckCircle, Zap, Shield, TrendingUp, MessageSquare, FileText, Play } from 'lucide-react'
+import { DemoTour, TOUR_SEEN_KEY } from '@/components/landing/DemoTour'
 
 const features = [
   { icon: FileText, title: 'Tailored Resumes', description: 'AI analyzes the gap between your experience and the job, then builds a resume that speaks directly to what they want.' },
@@ -13,8 +17,18 @@ const features = [
 ]
 
 export default function LandingPage() {
+  const [tourOpen, setTourOpen] = useState(false)
+
+  useEffect(() => {
+    if (!localStorage.getItem(TOUR_SEEN_KEY)) {
+      setTourOpen(true)
+    }
+  }, [])
+
   return (
     <div className="flex flex-col min-h-screen">
+      <DemoTour open={tourOpen} onClose={() => setTourOpen(false)} />
+
       <nav className="border-b px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 bg-primary rounded-md flex items-center justify-center">
@@ -40,7 +54,15 @@ export default function LandingPage() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4">
           <Link href="/signup"><Button size="lg" className="text-base px-8">Start building your resume</Button></Link>
-          <Link href="/login"><Button size="lg" variant="outline" className="text-base px-8">Sign in</Button></Link>
+          <Button
+            size="lg"
+            variant="outline"
+            className="text-base px-8 gap-2"
+            onClick={() => setTourOpen(true)}
+          >
+            <Play className="w-4 h-4" />
+            See how it works
+          </Button>
         </div>
         <p className="text-sm text-muted-foreground mt-6">Free to start. No credit card required.</p>
       </section>

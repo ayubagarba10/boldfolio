@@ -3,6 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type KbItemType = 'project' | 'achievement' | 'context_note' | 'file' | 'link'
 export type MentorTopic = 'weakness_reframing' | 'gap_analysis' | 'confidence_coaching' | 'interview_prep' | 'general_advice'
 export type LlmProvider = 'claude' | 'gpt4' | 'gemini' | 'perplexity'
+export type DocumentType = 'resume' | 'cover_letter' | 'personal_statement'
 export type ParsingStatus = 'pending' | 'processing' | 'completed' | 'failed'
 export type EmbeddingStatus = 'pending' | 'processing' | 'completed' | 'failed'
 export type GenerationStatus = 'queued' | 'validating' | 'analyzing_gap' | 'generating' | 'finalizing' | 'completed' | 'failed'
@@ -97,6 +98,8 @@ export interface Database {
           failure_reason: string | null
           retry_count: number
           page_length_mode: string
+          document_type: DocumentType
+          document_title: string | null
         }
         Insert: Omit<Database['public']['Tables']['generated_resumes']['Row'], 'id' | 'generated_at'>
         Update: Partial<Database['public']['Tables']['generated_resumes']['Row']>

@@ -30,6 +30,11 @@ export function buildResumeGenerationPrompt(input: ResumeGenerationInput): strin
 3. ATS-optimize: Use exact keywords from the job description naturally throughout.
 4. Every bullet point should follow: Action verb + what you did + measurable result/impact. If a bullet is inferred or not directly evidenced in the CV or KB items provided, append [STRETCH] at the very end of that bullet text so the candidate can review it.
 5. Be honest about gaps while maximizing what exists. Never inflate titles, dates, or credentials.
+6. ALWAYS include every education entry from the CV verbatim. Never omit, truncate, or merge education entries regardless of page length mode.
+7. ALWAYS include every employer/role from the CV. In ONE_PAGE mode reduce bullets per role to 1–2 but never drop a company entirely.
+8. The summary MUST reference the specific job title ("${jobTitle}") and at least 2 keywords from the job description. Generic summaries that could apply to any role are not acceptable.
+9. ALWAYS include a Skills section using keywords directly from the job description's required and nice-to-have skills. Only include skills that are present in the CV or knowledge base.
+10. Generate a document_title in the format "{Job Title} – {Company} Application" (e.g. "Senior Product Manager – Acme Corp Application").
 
 ## PAGE LENGTH MODE: ${pageLengthMode}
 ${pageLengthMode === 'ONE_PAGE'
@@ -84,6 +89,7 @@ Write a complete, tailored, ATS-optimized resume for this candidate applying to 
 
 Return JSON only:
 {
+  "document_title": "${jobTitle} – ${companyName} Application",
   "resume_content": {
     "contact": { "name": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "" },
     "summary": "2-3 sentence professional summary tailored to this role",

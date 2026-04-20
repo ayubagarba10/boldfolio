@@ -22,7 +22,15 @@ interface ResumeRow {
   llm_used: string
   overall_confidence_score: number | null
   generated_at: string
+  document_type: string | null
+  document_title: string | null
   job_targets: { job_title?: string; company_name?: string } | null
+}
+
+const DOC_TYPE_BADGE: Record<string, { label: string; className: string }> = {
+  resume: { label: 'Resume', className: 'bg-blue-100 text-blue-800' },
+  cover_letter: { label: 'Cover Letter', className: 'bg-amber-100 text-amber-800' },
+  personal_statement: { label: 'Personal Statement', className: 'bg-green-100 text-green-800' },
 }
 
 export default function ResumeHistoryPage() {
@@ -109,7 +117,16 @@ export default function ResumeHistoryPage() {
                   className="flex-1 min-w-0 text-left"
                   onClick={() => router.push(`/resume/${r.id}`)}
                 >
-                  <div className="font-medium truncate">{job?.job_title ?? 'Untitled Role'}</div>
+                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <span className="font-medium truncate">
+                      {r.document_title ?? `${job?.job_title ?? 'Untitled Role'}${job?.company_name ? ` – ${job.company_name}` : ''}`}
+                    </span>
+                    {r.document_type && DOC_TYPE_BADGE[r.document_type] && (
+                      <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 ${DOC_TYPE_BADGE[r.document_type].className}`}>
+                        {DOC_TYPE_BADGE[r.document_type].label}
+                      </span>
+                    )}
+                  </div>
                   <div className="text-sm text-muted-foreground truncate">
                     {job?.company_name} · {new Date(r.generated_at).toLocaleDateString()} · {r.llm_used}
                   </div>

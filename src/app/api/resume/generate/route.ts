@@ -4,6 +4,8 @@ import { getLLMProvider } from '@/lib/llm'
 import { searchKnowledgeBase } from '@/lib/embeddings/search'
 import { buildGapAnalysisPrompt } from '@/lib/prompts/gap-analysis'
 import { buildResumeGenerationPrompt } from '@/lib/prompts/resume-generation'
+import { buildCoverLetterPrompt } from '@/lib/prompts/cover-letter'
+import { buildPersonalStatementPrompt } from '@/lib/prompts/personal-statement'
 import { buildHonestyCheckPrompt } from '@/lib/prompts/honesty-check'
 import { extractJSON } from '@/lib/utils/json-extract'
 
@@ -13,13 +15,14 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await request.json()
-  const { cv_id, job_target_id, clarifying_answers, llm_preference, page_length_mode = 'AUTO' } = body
+  const { cv_id, job_target_id, clarifying_answers, llm_preference, page_length_mode = 'AUTO', document_type = 'resume' } = body
 
   if (!job_target_id) {
     return NextResponse.json({ error: 'job_target_id is required' }, { status: 400 })
   }
 
   // Fetch all required data in parallel
+  // CV: use provided cv_id, or auto-fetch the user's most recent active CV
   const [
     { data: profile },
     { data: cv },
@@ -29,7 +32,7 @@ export async function POST(request: Request) {
     supabase.from('user_profiles').select('*').eq('id', user.id).single(),
     cv_id
       ? supabase.from('cvs').select('*').eq('id', cv_id).eq('user_id', user.id).single()
-      : Promise.resolve({ data: null }),
+      : supabase.from('cvs').select('*').eq('user_id', user.id).eq('is_active', true).order('uploaded_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('job_targets').select('*').eq('id', job_target_id).eq('user_id', user.id).single(),
     supabase.from('knowledge_base_items').select('id, title, description, type').eq('user_id', user.id),
   ])
@@ -115,10 +118,10 @@ export async function POST(request: Request) {
     })
   }
 
-  // Step 3: Generate the tailored resume
+  // Step 3: Generate the tailored document (resume, cover letter, or personal statement)
   let resumeData: Record<string, unknown> = {}
   try {
-    const resumePrompt = buildResumeGenerationPrompt({
+    const sharedArgs = {
       profile,
       cv: cv ?? null,
       kbItems: relevantKbItems,
@@ -128,12 +131,25 @@ export async function POST(request: Request) {
       jobDescriptionText: jobTarget.job_description_text,
       gapAnalysis,
       clarifyingAnswers: clarifying_answers ?? [],
-      pageLengthMode: page_length_mode,
-    })
+    }
+    const generationPrompt =
+      document_type === 'cover_letter'
+        ? buildCoverLetterPrompt(sharedArgs)
+        : document_type === 'personal_statement'
+        ? buildPersonalStatementPrompt(sharedArgs)
+        : buildResumeGenerationPrompt({ ...sharedArgs, pageLengthMode: page_length_mode })
+
+    const systemMsg =
+      document_type === 'cover_letter'
+        ? 'You are an expert cover letter writer. Return valid JSON only.'
+        : document_type === 'personal_statement'
+        ? 'You are an expert personal statement writer. Return valid JSON only.'
+        : 'You are an expert resume writer. Return valid JSON only.'
+
     const resumeResult = await llm.complete({
       messages: [
-        { role: 'system', content: 'You are an expert resume writer. Return valid JSON only.' },
-        { role: 'user', content: resumePrompt },
+        { role: 'system', content: systemMsg },
+        { role: 'user', content: generationPrompt },
       ],
       temperature: 0.4,
       responseFormat: 'json',
@@ -148,9 +164,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 500 })
   }
 
-  // Step 3b: Parse [STRETCH] tags from generated resume bullets and strip them from final content
+  // Step 3b: Parse [STRETCH] tags (resume only)
   const stretchFlags: { claim: string; section: string; flag: string; note: string }[] = []
-  const resumeContent = resumeData.resume_content as Record<string, unknown> | null
+  const resumeContent = document_type === 'resume'
+    ? resumeData.resume_content as Record<string, unknown> | null
+    : null
   if (resumeContent) {
     const experience = resumeContent.experience as { title?: string; company?: string; bullets?: string[] }[] | undefined
     if (Array.isArray(experience)) {
@@ -189,27 +207,29 @@ export async function POST(request: Request) {
     }
   }
 
-  // Step 4: Honesty check
+  // Step 4: Honesty check (resume only)
   let honestyFlags: unknown[] = []
-  try {
-    const honestyPrompt = buildHonestyCheckPrompt(
-      resumeData.resume_content as Record<string, unknown> ?? {},
-      relevantKbItems,
-      cv?.raw_text ?? ''
-    )
-    const honestyResult = await llm.complete({
-      messages: [
-        { role: 'system', content: 'You are a resume ethics reviewer. Return valid JSON only.' },
-        { role: 'user', content: honestyPrompt },
-      ],
-      temperature: 0.1,
-      responseFormat: 'json',
-      maxTokens: 2000,
-    })
-    const parsed = extractJSON(honestyResult.content) as Record<string, unknown>
-    honestyFlags = parsed.flags as unknown[] ?? []
-  } catch (e) {
-    console.error('Honesty check error:', e)
+  if (document_type === 'resume') {
+    try {
+      const honestyPrompt = buildHonestyCheckPrompt(
+        resumeData.resume_content as Record<string, unknown> ?? {},
+        relevantKbItems,
+        cv?.raw_text ?? ''
+      )
+      const honestyResult = await llm.complete({
+        messages: [
+          { role: 'system', content: 'You are a resume ethics reviewer. Return valid JSON only.' },
+          { role: 'user', content: honestyPrompt },
+        ],
+        temperature: 0.1,
+        responseFormat: 'json',
+        maxTokens: 2000,
+      })
+      const parsed = extractJSON(honestyResult.content) as Record<string, unknown>
+      honestyFlags = parsed.flags as unknown[] ?? []
+    } catch (e) {
+      console.error('Honesty check error:', e)
+    }
   }
 
   // Merge [STRETCH] flags parsed from resume content into honesty flags
@@ -229,16 +249,22 @@ export async function POST(request: Request) {
     .from('generated_resumes')
     .insert({
       user_id: user.id,
-      cv_id: cv_id ?? null,
+      cv_id: cv?.id ?? cv_id ?? null,
       job_target_id,
       llm_used: llm_preference ?? profile.preferred_llm ?? 'claude',
-      resume_content: resumeData.resume_content ?? {},
+      resume_content: document_type === 'cover_letter'
+        ? (resumeData.cover_letter_content ?? {})
+        : document_type === 'personal_statement'
+        ? (resumeData.personal_statement_content ?? {})
+        : (resumeData.resume_content ?? {}),
       explanation_of_choices: resumeData.explanation_of_choices ?? {},
       section_confidence_scores: sectionScores,
       honesty_check_flags: honestyFlags,
       overall_confidence_score: overallScore,
       kb_items_used: resumeData.kb_items_used ?? [],
       page_length_mode,
+      document_type,
+      document_title: (resumeData.document_title as string) ?? null,
     })
     .select()
     .single()
