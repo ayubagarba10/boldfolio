@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from 'sonner'
-import { Plus, Pencil, Trash2, BookOpen } from 'lucide-react'
+import { Plus, Pencil, Trash2, BookOpen, Upload } from 'lucide-react'
 import type { KnowledgeBaseItem } from '@/types/database'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -41,6 +41,27 @@ function ItemForm({
   const [description, setDescription] = useState(initial?.description ?? '')
   const [attachmentUrl, setAttachmentUrl] = useState(initial?.attachment_url ?? '')
   const [saving, setSaving] = useState(false)
+  const [parsing, setParsing] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setParsing(true)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch('/api/knowledge-base/parse-doc', { method: 'POST', body: form })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Failed to parse file')
+      setDescription(data.text)
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setParsing(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
 
   async function handleSave() {
     if (!title.trim()) { toast.error('Title is required'); return }
@@ -73,12 +94,30 @@ function ItemForm({
         <Input placeholder="e.g. Built a full-stack expense tracker" value={title} onChange={e => setTitle(e.target.value)} />
       </div>
       <div>
-        <label className="text-sm font-medium mb-1.5 block">Description</label>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-sm font-medium">Description</label>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={parsing}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
+          >
+            <Upload className="w-3 h-3" />
+            {parsing ? 'Parsing…' : 'Upload doc'}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.doc,.docx,.txt"
+            className="hidden"
+            onChange={handleFileUpload}
+          />
+        </div>
         <Textarea
           placeholder="Be specific — what did you build, what problem did it solve, what was the impact? Use numbers where you can."
           value={description}
           onChange={e => setDescription(e.target.value)}
-          rows={4}
+          className="max-h-40 resize-y"
         />
       </div>
       <div>
