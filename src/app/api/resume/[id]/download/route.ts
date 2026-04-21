@@ -25,86 +25,105 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const documentTitle = (resume as Record<string, unknown>).document_title as string | null
 
   if (format === 'word') {
-    // Generate Word document
     const { Document, Paragraph, TextRun, HeadingLevel, Packer } = await import('docx')
-    const contact = content.contact as Record<string, string> | null
-    const experience = content.experience as Record<string, unknown>[] | null
-    const skills = content.skills as Record<string, string[]> | null
-    const projects = content.projects as Record<string, unknown>[] | null
-    const education = content.education as { degree?: string; institution?: string; graduation_date?: string }[] | null
 
-    const doc = new Document({
-      sections: [{
-        children: [
-          new Paragraph({ text: contact?.name ?? 'Resume', heading: HeadingLevel.TITLE }),
-          new Paragraph({ children: [new TextRun({ text: [contact?.email, contact?.phone, contact?.location].filter(Boolean).join(' | '), size: 20 })] }),
-          ...(contact?.linkedin ? [new Paragraph({ children: [new TextRun({ text: contact.linkedin, size: 20 })] })] : []),
-          new Paragraph({ text: '' }),
-          new Paragraph({ text: 'SUMMARY', heading: HeadingLevel.HEADING_1 }),
-          new Paragraph({ text: content.summary as string ?? '' }),
-          new Paragraph({ text: '' }),
-          ...(experience && experience.length > 0 ? [
-            new Paragraph({ text: 'EXPERIENCE', heading: HeadingLevel.HEADING_1 }),
-            ...experience.flatMap(exp => [
-              new Paragraph({ children: [new TextRun({ text: `${exp.title} — ${exp.company}`, bold: true })] }),
-              new Paragraph({ children: [new TextRun({ text: `${exp.start_date}–${exp.current ? 'Present' : exp.end_date}`, italics: true, size: 20 })] }),
-              ...(exp.bullets as string[] ?? []).map(b => new Paragraph({ text: `• ${b}` })),
-              new Paragraph({ text: '' }),
-            ])
-          ] : []),
-          ...(projects && projects.length > 0 ? [
-            new Paragraph({ text: 'PROJECTS', heading: HeadingLevel.HEADING_1 }),
-            ...projects.flatMap(proj => [
-              new Paragraph({ children: [new TextRun({ text: proj.name as string, bold: true })] }),
-              new Paragraph({ text: proj.description as string ?? '' }),
-              ...(proj.url ? [new Paragraph({ children: [new TextRun({ text: proj.url as string, size: 20 })] })] : []),
-              new Paragraph({ text: '' }),
-            ])
-          ] : []),
-          ...(skills ? [
-            new Paragraph({ text: 'SKILLS', heading: HeadingLevel.HEADING_1 }),
-            ...(skills.technical?.length ? [new Paragraph({ text: `Technical: ${skills.technical.join(', ')}` })] : []),
-            ...(skills.tools?.length ? [new Paragraph({ text: `Tools: ${skills.tools.join(', ')}` })] : []),
-            new Paragraph({ text: '' }),
-          ] : []),
-          ...(education && education.length > 0 ? [
-            new Paragraph({ text: 'EDUCATION', heading: HeadingLevel.HEADING_1 }),
-            ...education.flatMap(edu => [
-              new Paragraph({ children: [new TextRun({ text: edu.degree ?? '', bold: true })] }),
-              new Paragraph({ children: [new TextRun({ text: `${edu.institution ?? ''}${edu.graduation_date ? ` · ${edu.graduation_date}` : ''}`, italics: true, size: 20 })] }),
-              new Paragraph({ text: '' }),
-            ])
-          ] : []),
-        ],
-      }],
-    })
+    const fileSlug = documentTitle
+      ? documentTitle.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '_').slice(0, 60)
+      : `${(content.contact as Record<string, string>)?.name?.replace(/\s+/g, '_') ?? 'document'}_${jobTarget?.company_name?.replace(/\s+/g, '_') ?? 'company'}_${documentType}`
 
-    // Cover letter / personal statement: wrap content in prose paragraphs
-    const isCoverLetter = documentType === 'cover_letter'
-    const isPersonalStatement = documentType === 'personal_statement'
-    let proseChildren: InstanceType<typeof Paragraph>[] = []
-    if (isCoverLetter) {
+    let doc: InstanceType<typeof Document>
+
+    if (documentType === 'cover_letter') {
       const cl = content as { opening?: string; body_paragraphs?: string[]; closing?: string }
-      proseChildren = [
-        new Paragraph({ text: 'COVER LETTER', heading: HeadingLevel.HEADING_1 }),
-        new Paragraph({ text: cl.opening ?? '' }),
-        new Paragraph({ text: '' }),
-        ...(cl.body_paragraphs ?? []).flatMap(p => [new Paragraph({ text: p }), new Paragraph({ text: '' })]),
-        new Paragraph({ text: cl.closing ?? '' }),
-      ]
-    } else if (isPersonalStatement) {
+      doc = new Document({
+        sections: [{
+          children: [
+            new Paragraph({ text: documentTitle ?? 'Cover Letter', heading: HeadingLevel.TITLE }),
+            new Paragraph({ text: '' }),
+            ...(cl.opening ? [new Paragraph({ text: cl.opening }), new Paragraph({ text: '' })] : []),
+            ...(cl.body_paragraphs ?? []).flatMap(p => [new Paragraph({ text: p }), new Paragraph({ text: '' })]),
+            ...(cl.closing ? [new Paragraph({ text: cl.closing })] : []),
+          ],
+        }],
+      })
+    } else if (documentType === 'personal_statement') {
       const ps = content as { hook?: string; narrative?: string; fit?: string; closing?: string }
-      proseChildren = [
-        new Paragraph({ text: 'PERSONAL STATEMENT', heading: HeadingLevel.HEADING_1 }),
-        ...[ps.hook, ps.narrative, ps.fit, ps.closing].filter(Boolean).flatMap(p => [new Paragraph({ text: p ?? '' }), new Paragraph({ text: '' })]),
-      ]
+      const sectionLabels: Record<string, string> = { hook: 'Opening', narrative: 'My Story', fit: 'Why This Role', closing: 'Closing' }
+      doc = new Document({
+        sections: [{
+          children: [
+            new Paragraph({ text: documentTitle ?? 'Personal Statement', heading: HeadingLevel.TITLE }),
+            new Paragraph({ text: '' }),
+            ...((['hook', 'narrative', 'fit', 'closing'] as const).flatMap(key => {
+              const text = ps[key]
+              if (!text) return []
+              return [
+                new Paragraph({ text: sectionLabels[key], heading: HeadingLevel.HEADING_1 }),
+                new Paragraph({ text }),
+                new Paragraph({ text: '' }),
+              ]
+            })),
+          ],
+        }],
+      })
+    } else {
+      // Resume
+      const contact = content.contact as Record<string, string> | null
+      const experience = content.experience as Record<string, unknown>[] | null
+      const skills = content.skills as Record<string, string[]> | null
+      const projects = content.projects as Record<string, unknown>[] | null
+      const education = content.education as { degree?: string; institution?: string; graduation_date?: string }[] | null
+      const targetPosition = content.target_position as string | null
+
+      doc = new Document({
+        sections: [{
+          children: [
+            new Paragraph({ text: contact?.name ?? 'Resume', heading: HeadingLevel.TITLE }),
+            ...(targetPosition ? [new Paragraph({ children: [new TextRun({ text: targetPosition, bold: true, size: 24 })] })] : []),
+            new Paragraph({ children: [new TextRun({ text: [contact?.email, contact?.phone, contact?.location].filter(Boolean).join(' | '), size: 20 })] }),
+            ...(contact?.linkedin ? [new Paragraph({ children: [new TextRun({ text: contact.linkedin, size: 20 })] })] : []),
+            new Paragraph({ text: '' }),
+            new Paragraph({ text: 'SUMMARY', heading: HeadingLevel.HEADING_1 }),
+            new Paragraph({ text: content.summary as string ?? '' }),
+            new Paragraph({ text: '' }),
+            ...(experience && experience.length > 0 ? [
+              new Paragraph({ text: 'EXPERIENCE', heading: HeadingLevel.HEADING_1 }),
+              ...experience.flatMap(exp => [
+                new Paragraph({ children: [new TextRun({ text: `${exp.title} — ${exp.company}`, bold: true })] }),
+                new Paragraph({ children: [new TextRun({ text: `${exp.start_date}–${exp.current ? 'Present' : exp.end_date}`, italics: true, size: 20 })] }),
+                ...(exp.bullets as string[] ?? []).map(b => new Paragraph({ text: `• ${b}` })),
+                new Paragraph({ text: '' }),
+              ])
+            ] : []),
+            ...(projects && projects.length > 0 ? [
+              new Paragraph({ text: 'PROJECTS', heading: HeadingLevel.HEADING_1 }),
+              ...projects.flatMap(proj => [
+                new Paragraph({ children: [new TextRun({ text: proj.name as string, bold: true })] }),
+                new Paragraph({ text: proj.description as string ?? '' }),
+                ...(proj.url ? [new Paragraph({ children: [new TextRun({ text: proj.url as string, size: 20 })] })] : []),
+                new Paragraph({ text: '' }),
+              ])
+            ] : []),
+            ...(skills ? [
+              new Paragraph({ text: 'SKILLS', heading: HeadingLevel.HEADING_1 }),
+              ...(skills.technical?.length ? [new Paragraph({ text: `Technical: ${skills.technical.join(', ')}` })] : []),
+              ...(skills.tools?.length ? [new Paragraph({ text: `Tools: ${skills.tools.join(', ')}` })] : []),
+              new Paragraph({ text: '' }),
+            ] : []),
+            ...(education && education.length > 0 ? [
+              new Paragraph({ text: 'EDUCATION', heading: HeadingLevel.HEADING_1 }),
+              ...education.flatMap(edu => [
+                new Paragraph({ children: [new TextRun({ text: edu.degree ?? '', bold: true })] }),
+                new Paragraph({ children: [new TextRun({ text: `${edu.institution ?? ''}${edu.graduation_date ? ` · ${edu.graduation_date}` : ''}`, italics: true, size: 20 })] }),
+                new Paragraph({ text: '' }),
+              ])
+            ] : []),
+          ],
+        }],
+      })
     }
 
     const buffer = await Packer.toBuffer(doc)
-    const fileSlug = documentTitle
-      ? documentTitle.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '_').slice(0, 60)
-      : `${(content.contact as Record<string,string>)?.name?.replace(/\s+/g, '_') ?? 'document'}_${jobTarget?.company_name?.replace(/\s+/g, '_') ?? 'company'}_${documentType}`
-
     return new Response(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

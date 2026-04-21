@@ -35,15 +35,18 @@ export function buildResumeGenerationPrompt(input: ResumeGenerationInput): strin
 8. The summary MUST reference the specific job title ("${jobTitle}") and at least 2 keywords from the job description. Generic summaries that could apply to any role are not acceptable.
 9. ALWAYS include a Skills section using keywords directly from the job description's required and nice-to-have skills. Only include skills that are present in the CV or knowledge base.
 10. Generate a document_title in the format "{Job Title} – {Company} Application" (e.g. "Senior Product Manager – Acme Corp Application").
+11. ALWAYS set the "target_position" field to the exact job title being applied for ("${jobTitle}"). This is shown as a headline under the candidate's name.
 
 ## PAGE LENGTH MODE: ${pageLengthMode}
 ${pageLengthMode === 'ONE_PAGE'
-  ? `ONE_PAGE RULES (strict):
-- Target 550–650 words total across the entire resume
-- Keep only the 2–3 most relevant bullet points per role
-- Summary: 2 sentences maximum
-- Skills: one compact line with only skills directly matching the job description
-- Drop roles older than 8 years unless uniquely relevant to this specific role`
+  ? `ONE_PAGE RULES (strict — the printed resume MUST fit on a single A4/letter page):
+- Hard cap: 550 words maximum across the ENTIRE resume (contact line, summary, all bullets, skills, education)
+- Maximum 2 bullet points per role — pick only the most impactful
+- Summary: 2 sentences, maximum 40 words
+- Skills: one single comma-separated line, maximum 10 skills
+- Education: degree + institution + year only, no extra lines
+- Projects: include a maximum of 2, one sentence each
+- If you exceed 550 words you have violated this rule — cut until you are under the limit`
   : pageLengthMode === 'TWO_PAGE'
   ? `TWO_PAGE RULES:
 - Target 900–1100 words total
@@ -92,6 +95,7 @@ Return JSON only:
   "document_title": "${jobTitle} – ${companyName} Application",
   "resume_content": {
     "contact": { "name": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "" },
+    "target_position": "${jobTitle}",
     "summary": "2-3 sentence professional summary tailored to this role",
     "experience": [
       {

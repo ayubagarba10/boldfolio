@@ -18,6 +18,7 @@ interface ClarifyingQuestion { key: string; question: string }
 interface HonestyFlag { claim: string; section: string; flag: 'legitimate' | 'stretch' | 'fabrication'; note: string }
 interface ResumeContent {
   contact?: Record<string, string>
+  target_position?: string
   summary?: string
   experience?: { title: string; company: string; start_date: string; end_date: string; current: boolean; bullets: string[] }[]
   projects?: { name: string; description: string; technologies: string[]; url?: string }[]
@@ -204,7 +205,9 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'resume.docx'
+    const disposition = res.headers.get('Content-Disposition') ?? ''
+    const match = disposition.match(/filename="([^"]+)"/)
+    a.download = match ? match[1] : 'document.docx'
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -485,6 +488,9 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
           {resumeContent?.contact && (
             <div className="border-b pb-4">
               <h2 className="text-2xl font-bold">{resumeContent.contact.name}</h2>
+              {resumeContent.target_position && (
+                <p className="text-base font-medium text-primary mt-0.5">{resumeContent.target_position}</p>
+              )}
               <div className="text-sm text-muted-foreground mt-1 flex flex-wrap gap-2">
                 {[resumeContent.contact.email, resumeContent.contact.phone, resumeContent.contact.location]
                   .filter(Boolean).map((v, i) => <span key={i}>{v}</span>)}
