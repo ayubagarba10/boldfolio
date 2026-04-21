@@ -244,6 +244,12 @@ export async function POST(request: Request) {
     ? Math.round(scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length)
     : null
 
+  // LLM returns kb_items_used as titles; resolve them back to UUIDs for the UUID[] column
+  const kbTitlesUsed = (resumeData.kb_items_used as string[]) ?? []
+  const kbIdsUsed = kbTitlesUsed
+    .map(title => relevantKbItems.find(item => item.title === title)?.id)
+    .filter((id): id is string => typeof id === 'string')
+
   // Step 6: Save to database
   const { data: generatedResume, error: resumeError } = await supabase
     .from('generated_resumes')
@@ -261,7 +267,7 @@ export async function POST(request: Request) {
       section_confidence_scores: sectionScores,
       honesty_check_flags: honestyFlags,
       overall_confidence_score: overallScore,
-      kb_items_used: resumeData.kb_items_used ?? [],
+      kb_items_used: kbIdsUsed,
       page_length_mode,
       document_type,
       document_title: (resumeData.document_title as string) ?? null,
