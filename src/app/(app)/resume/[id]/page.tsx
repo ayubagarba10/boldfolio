@@ -319,7 +319,7 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
           className="w-full gap-2"
         >
           <Sparkles className="w-4 h-4" />
-          Generate my tailored resume
+          {documentType === 'cover_letter' ? 'Generate cover letter' : documentType === 'personal_statement' ? 'Generate personal statement' : 'Generate my tailored resume'}
         </Button>
 
         {!allReady && (
@@ -336,9 +336,11 @@ function ResumeGenerationContent({ params }: { params: Promise<{ id: string }> }
     return (
       <div className="p-6 flex flex-col items-center justify-center min-h-[60vh]">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-        <h2 className="text-xl font-semibold mb-2">Building your resume...</h2>
+        <h2 className="text-xl font-semibold mb-2">
+          {documentType === 'cover_letter' ? 'Writing your cover letter...' : documentType === 'personal_statement' ? 'Writing your personal statement...' : 'Building your resume...'}
+        </h2>
         <p className="text-muted-foreground text-center max-w-sm text-sm">
-          Running gap analysis, generating your tailored resume, and checking for honesty. This takes about 20–40 seconds.
+          Running gap analysis, generating your tailored document, and checking for honesty. This takes about 20–40 seconds.
         </p>
       </div>
     )
