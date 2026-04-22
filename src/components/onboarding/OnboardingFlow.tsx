@@ -7,10 +7,17 @@ import { Textarea } from '@/components/ui/textarea'
 import { Progress } from '@/components/ui/progress'
 import { toast } from 'sonner'
 import { ONBOARDING_QUESTIONS } from '@/types/onboarding'
-import { ChevronRight, ChevronLeft, Info } from 'lucide-react'
+import { ChevronRight, ChevronLeft, Info, LogOut } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 export function OnboardingFlow() {
   const router = useRouter()
+
+  async function handleSignOut() {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push('/')
+  }
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
@@ -65,7 +72,16 @@ export function OnboardingFlow() {
           </div>
           <span className="font-semibold">BoldFolio</span>
         </div>
-        <span className="text-sm text-muted-foreground">{step + 1} of {total}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">{step + 1} of {total}</span>
+          <button
+            onClick={handleSignOut}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+            title="Sign out"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <Progress value={progress} className="h-1 rounded-none" />

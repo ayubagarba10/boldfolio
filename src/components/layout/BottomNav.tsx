@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Scroll, MessageSquare, BookOpen, User } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { LayoutDashboard, Scroll, MessageSquare, BookOpen, User, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { createClient } from '@/lib/supabase/client'
 
 const items = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Home' },
@@ -15,6 +16,13 @@ const items = [
 
 export function BottomNav() {
   const pathname = usePathname()
+  const router = useRouter()
+
+  async function handleSignOut() {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push('/')
+  }
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t z-50">
@@ -35,6 +43,13 @@ export function BottomNav() {
             </Link>
           )
         })}
+        <button
+          onClick={handleSignOut}
+          className="flex-1 flex flex-col items-center py-3 gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <LogOut className="w-5 h-5" strokeWidth={1.5} />
+          Sign out
+        </button>
       </div>
     </nav>
   )
