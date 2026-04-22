@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -9,19 +9,22 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Eye, EyeOff } from 'lucide-react'
 
-export default function LoginPage() {
-  const router = useRouter()
+function TimeoutToast() {
   const searchParams = useSearchParams()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-
   useEffect(() => {
     if (searchParams.get('reason') === 'timeout') {
       toast.info('Session expired. Please log in again.')
     }
   }, [searchParams])
+  return null
+}
+
+export default function LoginPage() {
+  const router = useRouter()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -40,6 +43,9 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
+      <Suspense fallback={null}>
+        <TimeoutToast />
+      </Suspense>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
