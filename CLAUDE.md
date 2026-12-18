@@ -17,7 +17,7 @@ There are no test or lint scripts configured. Use `npm run build` to catch TypeS
 ## Commits & Deployment
 
 - **Never add `Co-Authored-By:` trailers** to commit messages — Vercel's git protection checks all commit authors and blocks deployment for unrecognised emails.
-- Git `user.name` must remain `ayubagarba` (matches GitHub login). Vercel verifies the author against the GitHub account; a mismatch blocks the webhook-triggered deploy.
+- Git `user.email` must be the `ayubagarba10` GitHub noreply address (`131461719+ayubagarba10@users.noreply.github.com`). GitHub attributes commits to accounts by email, and Vercel only deploys commits whose author is on the Vercel team. The old email (`ayubagarba.usa@gmail.com`) belongs to a different GitHub account (`ayubagarba`), so those commits were blocked. The repo owner is `ayubagarba10`; `user.name` can stay `ayubagarba`.
 - After pushing, Vercel auto-deploys from the `master` branch. If the webhook is blocked, redeploy via `POST https://api.vercel.com/v13/deployments` with the team ID `team_j48JRlCc49pkZNe6VEJccnDA`.
 
 ## Architecture
