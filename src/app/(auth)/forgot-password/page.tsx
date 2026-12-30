@@ -13,7 +13,7 @@ function LinkErrorToast() {
   const searchParams = useSearchParams()
   useEffect(() => {
     if (searchParams.get('error') === 'link_invalid') {
-      toast.error('That reset link did not work. Request a new one and open it in this browser.')
+      toast.error('That reset link has expired or was already used. Request a new one.')
     }
   }, [searchParams])
   return null
