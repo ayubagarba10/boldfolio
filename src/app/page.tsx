@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { Logo } from '@/components/ink/logo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { CheckCircle, Zap, Shield, TrendingUp, MessageSquare, FileText, Play } from 'lucide-react'
@@ -30,12 +31,7 @@ export default function LandingPage() {
       <DemoTour open={tourOpen} onClose={() => setTourOpen(false)} />
 
       <nav className="border-b px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-primary rounded-md flex items-center justify-center">
-            <span className="text-primary-foreground text-xs font-bold">B</span>
-          </div>
-          <span className="font-bold text-lg">BoldFolio</span>
-        </div>
+        <Logo />
         <div className="flex items-center gap-3">
           <Link href="/login"><Button variant="ghost" size="sm">Log in</Button></Link>
           <Link href="/signup"><Button size="sm">Get started free</Button></Link>
@@ -103,6 +99,7 @@ export default function LandingPage() {
 
       <footer className="border-t px-6 py-8 text-center text-sm text-muted-foreground">
         <p>BoldFolio &copy; {new Date().getFullYear()} — AI-powered resume builder and career coach</p>
+        <p className="mt-2"><Link href="/privacy" className="hover:underline">Privacy Policy</Link></p>
       </footer>
     </div>
   )

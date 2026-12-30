@@ -5,7 +5,9 @@ import { cookies } from 'next/headers'
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/dashboard'
+  const requested = searchParams.get('next') ?? '/dashboard'
+  // Only same-site paths: anything else could send the user to another website.
+  const next = /^\/(?![/\\])/.test(requested) ? requested : '/dashboard'
 
   if (code) {
     const cookieStore = await cookies()
@@ -30,5 +32,8 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  if (next === '/reset-password') {
+    return NextResponse.redirect(`${origin}/forgot-password?error=link_invalid`)
+  }
   return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`)
 }

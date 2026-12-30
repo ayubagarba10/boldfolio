@@ -2,18 +2,23 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
+import { Logo } from '@/components/ink/logo'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Eye, EyeOff } from 'lucide-react'
+import { GoogleButton, OrDivider } from '@/components/auth/GoogleButton'
 
 function TimeoutToast() {
   const searchParams = useSearchParams()
   useEffect(() => {
     if (searchParams.get('reason') === 'timeout') {
       toast.info('Session expired. Please log in again.')
+    }
+    if (searchParams.get('error') === 'auth_callback_failed') {
+      toast.error('Sign-in could not be completed. Please try again.')
     }
   }, [searchParams])
   return null
@@ -49,14 +54,14 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-7 h-7 bg-primary rounded-md flex items-center justify-center">
-              <span className="text-primary-foreground text-xs font-bold">B</span>
-            </div>
-            <span className="font-bold text-lg">BoldFolio</span>
+            <Logo />
           </Link>
           <h1 className="text-2xl font-bold">Welcome back</h1>
           <p className="text-muted-foreground mt-1">Sign in to your account</p>
         </div>
+
+        <GoogleButton />
+        <OrDivider />
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
@@ -70,7 +75,12 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Password</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-sm font-medium">Password</label>
+              <Link href="/forgot-password" className="text-sm text-primary font-medium hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <Input
                 type={showPassword ? 'text' : 'password'}
