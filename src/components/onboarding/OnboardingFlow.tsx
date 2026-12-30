@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Logo } from '@/components/ink/logo'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -66,12 +67,7 @@ export function OnboardingFlow() {
     <div className="min-h-screen flex flex-col">
       {/* Header */}
       <div className="border-b px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-primary rounded flex items-center justify-center">
-            <span className="text-primary-foreground text-xs font-bold">B</span>
-          </div>
-          <span className="font-semibold">BoldFolio</span>
-        </div>
+        <Logo markClassName="size-6 rounded" nameClassName="font-semibold" />
         <div className="flex items-center gap-3">
           <span className="text-sm text-muted-foreground">{step + 1} of {total}</span>
           <button

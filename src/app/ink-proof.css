@@ -1,0 +1,794 @@
+/*
+ * Ink Proof design system.
+ *
+ * Everything here is opt-in: tokens are prefixed `ink-` and component classes are
+ * prefixed `.ink-`, so nothing in the existing theme (--primary, --radius, rounded-*,
+ * shadcn components, ...) is touched. Pages only look different once they use an
+ * `Ink*` component or an `.ink-*` class (see src/components/ink).
+ */
+
+/* ---------------------------------------------------------------- tokens */
+@theme static {
+  --color-ink-primary: #171717;
+  --color-ink-primary-hover: #262626;
+  --color-ink-on-primary: #fafafa;
+  --color-ink-secondary: #737373;
+  --color-ink-bg: #ffffff;
+  --color-ink-surface: #f5f5f5;
+  --color-ink-sidebar: #fafafa;
+  --color-ink-text: #0a0a0a;
+  --color-ink-text-muted: #737373;
+  --color-ink-text-muted-on-surface: #636363;
+  --color-ink-accent: #f5f5f5;
+  --color-ink-accent-strong: #ededed;
+  --color-ink-border: #e5e5e5;
+  --color-ink-border-hover: #d4d4d4;
+  --color-ink-ring: #171717;
+  --color-ink-destructive: #dc2626;
+  --color-ink-destructive-hover: #b91c1c;
+  --color-ink-overlay: rgb(10 10 10 / 0.4);
+
+  --radius-ink-sm: 6px;
+  --radius-ink-md: 10px;
+  --radius-ink-lg: 14px;
+  --radius-ink-full: 9999px;
+
+  --shadow-ink-paper: 0 1px 2px rgb(10 10 10 / 0.04), 0 8px 24px -12px rgb(10 10 10 / 0.12);
+  --shadow-ink-float: 0 2px 4px rgb(10 10 10 / 0.04), 0 16px 40px -12px rgb(10 10 10 / 0.18);
+}
+
+:root {
+  /* Pages can offset their content with this (mobile bottom navigation). */
+  --bottom-nav-height: calc(64px + env(safe-area-inset-bottom));
+}
+
+/* ------------------------------------------------------------ components */
+@layer components {
+  /* Buttons ------------------------------------------------------------ */
+  .ink-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-ink-md);
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      transform 120ms ease-out;
+  }
+  .ink-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  .ink-btn:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.98);
+  }
+  .ink-btn:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink-ring);
+  }
+  .ink-btn:disabled,
+  .ink-btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .ink-btn--primary {
+    background: var(--color-ink-primary);
+    color: var(--color-ink-on-primary);
+  }
+  .ink-btn--primary:hover:not(:disabled) {
+    background: var(--color-ink-primary-hover);
+  }
+  .ink-btn--outline {
+    background: var(--color-ink-bg);
+    border-color: var(--color-ink-border);
+    color: var(--color-ink-text);
+  }
+  .ink-btn--outline:hover:not(:disabled) {
+    background: var(--color-ink-surface);
+  }
+  .ink-btn--ghost {
+    background: transparent;
+    color: var(--color-ink-text);
+  }
+  .ink-btn--ghost:hover:not(:disabled) {
+    background: var(--color-ink-accent);
+  }
+  .ink-btn--destructive {
+    background: var(--color-ink-destructive);
+    color: #fff;
+  }
+  .ink-btn--destructive:hover:not(:disabled) {
+    background: var(--color-ink-destructive-hover);
+  }
+  .ink-btn--icon {
+    width: 40px;
+    padding: 0;
+  }
+  .ink-btn--icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Inputs, textareas, selects ------------------------------------------ */
+  .ink-field {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-md);
+    outline: none;
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .ink-field::placeholder {
+    color: var(--color-ink-secondary);
+  }
+  .ink-field:focus-visible {
+    border-color: var(--color-ink-primary);
+    box-shadow: 0 0 0 3px rgb(23 23 23 / 0.12);
+  }
+  .ink-field[aria-invalid="true"] {
+    border-color: var(--color-ink-destructive);
+    box-shadow: 0 0 0 3px rgb(220 38 38 / 0.15);
+  }
+  .ink-field:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Cards ---------------------------------------------------------------- */
+  .ink-card {
+    --ink-card-pad: 20px;
+    padding: var(--ink-card-pad);
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-lg);
+  }
+  .ink-card--paper {
+    box-shadow: var(--shadow-ink-paper);
+  }
+
+  /* Selectable option cards (a real <button>) ----------------------------- */
+  .ink-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 150ms ease-out;
+  }
+  .ink-option:hover {
+    border-color: var(--color-ink-border-hover);
+  }
+  .ink-option:is([aria-pressed="true"], [aria-checked="true"], [data-selected="true"]) {
+    border-width: 2px;
+    border-color: var(--color-ink-primary);
+    padding: calc(var(--ink-card-pad) - 1px);
+  }
+  .ink-option:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink-ring);
+  }
+
+  /* Badges and chips -------------------------------------------------------- */
+  .ink-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    background: var(--color-ink-surface);
+    color: var(--color-ink-text);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-sm);
+    white-space: nowrap;
+  }
+  .ink-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-sm);
+    cursor: pointer;
+    outline: none;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .ink-chip:hover {
+    background: var(--color-ink-surface);
+  }
+  .ink-chip:is([aria-pressed="true"], [data-selected="true"]) {
+    background: var(--color-ink-primary);
+    color: var(--color-ink-on-primary);
+    border-color: var(--color-ink-primary);
+  }
+  .ink-chip:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink-ring);
+  }
+  @media (pointer: coarse) {
+    .ink-chip::after {
+      content: "";
+      position: absolute;
+      inset: -2px 0; /* 40px visual height -> 44px hit area */
+    }
+  }
+
+  /* Avatars ------------------------------------------------------------------- */
+  .ink-avatar {
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-full);
+  }
+
+  /* Dialogs, sheets, popovers, menus ------------------------------------------------ */
+  .ink-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--color-ink-overlay);
+    transition: opacity 240ms ease-out;
+  }
+  .ink-overlay[data-starting-style],
+  .ink-overlay[data-ending-style] {
+    opacity: 0;
+  }
+  .ink-overlay[data-ending-style] {
+    transition-duration: 150ms;
+  }
+
+  .ink-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 61;
+    width: calc(100% - 32px);
+    max-width: 448px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    border-radius: var(--radius-ink-lg);
+    box-shadow: var(--shadow-ink-float);
+    outline: none;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition:
+      opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ink-dialog[data-starting-style],
+  .ink-dialog[data-ending-style] {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  .ink-dialog[data-ending-style] {
+    transition-duration: 150ms;
+    transition-timing-function: ease-in;
+  }
+
+  .ink-sheet {
+    position: fixed;
+    z-index: 61;
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    box-shadow: var(--shadow-ink-float);
+    outline: none;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ink-sheet[data-ending-style] {
+    transition-duration: 200ms;
+    transition-timing-function: ease-in;
+  }
+  .ink-sheet[data-side="bottom"] {
+    inset-inline: 0;
+    bottom: 0;
+    border-top-left-radius: var(--radius-ink-lg);
+    border-top-right-radius: var(--radius-ink-lg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ink-sheet[data-side="bottom"][data-starting-style],
+  .ink-sheet[data-side="bottom"][data-ending-style] {
+    transform: translateY(100%);
+  }
+  .ink-sheet[data-side="top"] {
+    inset-inline: 0;
+    top: 0;
+  }
+  .ink-sheet[data-side="top"][data-starting-style],
+  .ink-sheet[data-side="top"][data-ending-style] {
+    transform: translateY(-100%);
+  }
+  .ink-sheet[data-side="left"] {
+    inset-block: 0;
+    left: 0;
+    width: 75%;
+    max-width: 384px;
+  }
+  .ink-sheet[data-side="left"][data-starting-style],
+  .ink-sheet[data-side="left"][data-ending-style] {
+    transform: translateX(-100%);
+  }
+  .ink-sheet[data-side="right"] {
+    inset-block: 0;
+    right: 0;
+    width: 75%;
+    max-width: 384px;
+  }
+  .ink-sheet[data-side="right"][data-starting-style],
+  .ink-sheet[data-side="right"][data-ending-style] {
+    transform: translateX(100%);
+  }
+  .ink-sheet-handle {
+    width: 32px;
+    height: 4px;
+    margin: 8px auto 0;
+    background: var(--color-ink-border);
+    border-radius: var(--radius-ink-full);
+  }
+
+  .ink-popup {
+    padding: 4px;
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-lg);
+    box-shadow: var(--shadow-ink-float);
+    outline: none;
+    transition:
+      opacity 150ms ease-out,
+      transform 150ms ease-out;
+  }
+  .ink-popup[data-starting-style],
+  .ink-popup[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .ink-menu-item {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--radius-ink-sm);
+    cursor: pointer;
+    outline: none;
+  }
+  .ink-menu-item:is(:hover, :focus-visible, [data-highlighted]) {
+    background: var(--color-ink-surface);
+  }
+
+  /* Toasts (sonner) ------------------------------------------------------------------ */
+  [data-sonner-toast].ink-toast {
+    padding: 12px 16px;
+    background: var(--color-ink-bg);
+    color: var(--color-ink-text);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-ink-md);
+    box-shadow: var(--shadow-ink-float);
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+  }
+  [data-sonner-toast].ink-toast[data-type="error"] {
+    border-left: 3px solid var(--color-ink-destructive);
+  }
+
+  /* Mobile adjustments (max-width 768px) ------------------------------------------------- */
+  @media (max-width: 768px) {
+    .ink-btn {
+      height: 44px;
+    }
+    .ink-btn--icon {
+      width: 44px;
+    }
+    .ink-card {
+      --ink-card-pad: 16px;
+    }
+    .ink-menu-item {
+      height: 44px;
+    }
+  }
+
+  /* Loading patterns ----------------------------------------------------------------------- */
+  /* Indeterminate Bar: sits along the top edge of its (relatively positioned) parent. */
+  .ink-indeterminate {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    overflow: hidden;
+    background: var(--color-ink-border);
+    pointer-events: none;
+  }
+  .ink-indeterminate::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 40%;
+    background: var(--color-ink-primary);
+    border-radius: var(--radius-ink-full);
+  }
+
+  /* Skeleton Shimmer */
+  .ink-skeleton {
+    background: var(--color-ink-surface);
+    border-radius: var(--radius-ink-md);
+  }
+
+  /* Typing Dots */
+  .ink-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ink-typing > span {
+    width: 8px;
+    height: 8px;
+    background: var(--color-ink-secondary);
+    border-radius: var(--radius-ink-full);
+  }
+
+  /* Text Shimmer */
+  .ink-text-shimmer {
+    color: var(--color-ink-text-muted);
+  }
+}
+
+/* ------------------------------------------------------------------- motion */
+@keyframes ink-indeterminate-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes ink-shimmer-slide {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ink-typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink-indeterminate::before {
+    animation: ink-indeterminate-slide 1.2s ease-in-out infinite;
+  }
+  .ink-skeleton {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-ink-surface) 0%,
+      #ededed 50%,
+      var(--color-ink-surface) 100%
+    );
+    background-size: 200% 100%;
+    animation: ink-shimmer-slide 1.6s linear infinite;
+  }
+  .ink-typing > span {
+    animation: ink-typing-bounce 1.2s ease-in-out infinite;
+  }
+  .ink-typing > span:nth-child(2) {
+    animation-delay: 150ms;
+  }
+  .ink-typing > span:nth-child(3) {
+    animation-delay: 300ms;
+  }
+  .ink-text-shimmer {
+    color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      var(--color-ink-text-muted) 0%,
+      var(--color-ink-text) 50%,
+      var(--color-ink-text-muted) 100%
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: ink-shimmer-slide 2s linear infinite;
+  }
+}
+
+/* Reduced motion: no scale or slide transforms; opacity fades of 100ms or less only. */
+@media (prefers-reduced-motion: reduce) {
+  .ink-btn,
+  .ink-btn:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+    transition: background-color 100ms linear, color 100ms linear;
+  }
+  .ink-dialog,
+  .ink-dialog[data-starting-style],
+  .ink-dialog[data-ending-style] {
+    transform: translate(-50%, -50%);
+    transition: opacity 100ms linear;
+  }
+  .ink-sheet,
+  .ink-sheet[data-side][data-starting-style],
+  .ink-sheet[data-side][data-ending-style] {
+    transform: none;
+    transition: opacity 100ms linear;
+  }
+  .ink-sheet[data-starting-style],
+  .ink-sheet[data-ending-style] {
+    opacity: 0;
+  }
+  .ink-overlay,
+  .ink-overlay[data-ending-style] {
+    transition: opacity 100ms linear;
+  }
+  .ink-popup,
+  .ink-popup[data-starting-style],
+  .ink-popup[data-ending-style] {
+    transform: none;
+    transition: opacity 100ms linear;
+  }
+  .ink-typing > span {
+    opacity: 0.7;
+  }
+}
+
+/* ===================================================================
+ * Chat additions (Mentor conversation): message entrance, library effects
+ * =================================================================== */
+@layer components {
+  /* Dark skeleton block (sits where a user bubble will be) */
+  .ink-skeleton--dark {
+    background-color: var(--color-ink-primary-hover);
+    border-radius: var(--radius-ink-lg);
+  }
+
+  /* Arrow relay: two arrows in a clipped box; on hover the first hands off to the second. */
+  .ink-relay {
+    position: relative;
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    overflow: hidden;
+  }
+  .ink-btn .ink-relay > svg {
+    position: absolute;
+    inset: 0;
+    width: 20px;
+    height: 20px;
+    transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ink-btn .ink-relay > svg:last-child {
+    transform: translateX(100%);
+  }
+  @media (hover: hover) {
+    .ink-btn:hover .ink-relay > svg:first-child {
+      transform: translateX(-100%);
+    }
+    .ink-btn:hover .ink-relay > svg:last-child {
+      transform: translateX(0);
+    }
+  }
+  .ink-btn:focus-visible .ink-relay > svg:first-child {
+    transform: translateX(-100%);
+  }
+  .ink-btn:focus-visible .ink-relay > svg:last-child {
+    transform: translateX(0);
+  }
+
+  /* To Sent: the send button widens and its icon changes for a moment after a message is sent. */
+  .ink-btn.ink-send {
+    position: relative;
+    overflow: hidden;
+    width: 44px;
+    height: 44px;
+    transition:
+      width 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms ease-out,
+      transform 120ms ease-out;
+  }
+  .ink-btn.ink-send > svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 150ms ease-out;
+  }
+  .ink-btn.ink-send > svg:last-child {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  .ink-btn.ink-send[data-sent] {
+    width: 64px;
+  }
+  .ink-btn.ink-send[data-sent] > svg:first-child {
+    opacity: 0;
+    transform: translateX(16px) scale(0.5);
+  }
+  .ink-btn.ink-send[data-sent] > svg:last-child {
+    opacity: 1;
+    transform: none;
+  }
+  .ink-btn.ink-send[data-sent]:disabled {
+    opacity: 1;
+  }
+
+  /* Selection hop: one highlight slides to the hovered or focused control, which hops. */
+  .ink-hop {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ink-hop-highlight {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: var(--color-ink-accent);
+    border-radius: var(--radius-ink-md);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      width 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      height 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 150ms ease-out;
+  }
+  .ink-hop-highlight[data-visible] {
+    opacity: 1;
+  }
+  .ink-hop > [data-hop] {
+    position: relative;
+    z-index: 1;
+  }
+  .ink-hop .ink-btn--ghost:hover:not(:disabled) {
+    background: transparent;
+  }
+
+  /* Pen underline: draws left to right on hover or focus, leaves to the right afterwards. */
+  .ink-link {
+    position: relative;
+    color: var(--color-ink-text);
+    background-image:
+      linear-gradient(currentColor, currentColor),
+      linear-gradient(var(--color-ink-border-hover), var(--color-ink-border-hover));
+    background-repeat: no-repeat;
+    background-size: 0 1px, 100% 1px;
+    background-position: 100% 100%, 0 100%;
+    padding-bottom: 1px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    outline: none;
+    transition: background-size 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ink-link:is(:hover, :focus-visible) {
+    background-size: 100% 1px, 100% 1px;
+    background-position: 0 100%, 0 100%;
+  }
+  .ink-link:focus-visible {
+    border-radius: var(--radius-ink-sm);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink-ring);
+  }
+  @media (pointer: coarse) {
+    .ink-link::after {
+      content: "";
+      position: absolute;
+      inset: -12px 0; /* about 44px tall tap area */
+    }
+  }
+
+  /* Fades for the typing indicator */
+  .ink-fade {
+    animation: ink-fade-in 150ms ease-out both;
+  }
+  .ink-fade[data-leaving] {
+    animation: ink-fade-out 150ms ease-in both;
+  }
+}
+
+@keyframes ink-msg-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ink-msg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ink-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ink-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* New messages: fade up and settle. Runs once per appended message. */
+.ink-msg-enter {
+  animation: ink-msg-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink-skeleton--dark {
+    background-image: linear-gradient(90deg, #262626 0%, #3a3a3a 50%, #262626 100%);
+    background-size: 200% 100%;
+    animation: ink-shimmer-slide 1.6s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-msg-enter {
+    animation: ink-msg-fade 100ms linear both;
+  }
+  .ink-fade,
+  .ink-fade[data-leaving] {
+    animation-duration: 100ms;
+  }
+  .ink-btn .ink-relay > svg,
+  .ink-btn .ink-relay > svg:first-child,
+  .ink-btn .ink-relay > svg:last-child {
+    transform: none;
+    transition: none;
+  }
+  .ink-btn .ink-relay > svg:last-child {
+    display: none;
+  }
+  .ink-btn.ink-send,
+  .ink-btn.ink-send[data-sent] {
+    width: 44px;
+    transition: background-color 100ms linear;
+  }
+  .ink-btn.ink-send > svg,
+  .ink-btn.ink-send[data-sent] > svg:first-child,
+  .ink-btn.ink-send[data-sent] > svg:last-child {
+    transform: none;
+    transition: opacity 100ms linear;
+  }
+  .ink-hop-highlight {
+    transition: opacity 100ms linear;
+  }
+  .ink-link {
+    transition: none;
+  }
+}
